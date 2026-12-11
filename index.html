@@ -1,0 +1,35 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Intelligence Pro</title>
+
+    <script type="module" src="https://widgets.tradingview-widget.com/w/de_DE/tv-advanced-chart.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            background: #131722;
+        }
+        tv-advanced-chart {
+            display: block;
+            width: 100%;
+            height: 100vh;
+        }
+    </style>
+</head>
+<body>
+
+    <tv-advanced-chart
+        symbol="NASDAQ:NVDA"
+        interval="5"
+        timezone="Europe/Berlin"
+        theme="dark"
+        watchlist="XETR:VWCE,NASDAQ:ANT,NASDAQ:PANW,XETR:RHM,BCBA:TSMC,LSE:LOCK,NASDAQ:AAPL,NASDAQ:NVDA,NASDAQ:GOOGL,NASDAQ:TSLA,NASDAQ:META,NASDAQ:SYM,NASDAQ:MRVL"
+        allow-symbol-change>
+    </tv-advanced-chart>
+
+</body>
+</html>
