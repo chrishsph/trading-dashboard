@@ -1,35 +1,28 @@
-
 <!DOCTYPE html>
-<html lang="de">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Trading Intelligence Pro</title>
-
-    <script type="module" src="https://widgets.tradingview-widget.com/w/de_DE/tv-advanced-chart.js"></script>
-
-    <style>
-        body {
-            margin: 0;
-            background: #131722;
-        }
-        tv-advanced-chart {
-            display: block;
-            width: 100%;
-            height: 100vh;
-        }
-    </style>
-</head>
-<body>
-
-    <tv-advanced-chart
-        symbol="NASDAQ:NVDA"
-        interval="5"
-        timezone="Europe/Berlin"
-        theme="dark"
-        watchlist="XETR:VWCE,NASDAQ:ANT,NASDAQ:PANW,XETR:RHM,BCBA:TSMC,LSE:LOCK,NASDAQ:AAPL,NASDAQ:NVDA,NASDAQ:GOOGL,NASDAQ:TSLA,NASDAQ:META,NASDAQ:SYM,NASDAQ:MRVL"
-        allow-symbol-change>
-    </tv-advanced-chart>
-
-</body>
-</html>
+<html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trading Intelligence Pro 2.0</title>
+<script type="module" src="https://widgets.tradingview-widget.com/w/de_DE/tv-advanced-chart.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b101b;color:#e5eaf4;font:15px system-ui,sans-serif}main{max-width:1600px;margin:auto;padding:20px}header,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:23px;margin:0}h2{font-size:17px}small,.muted{color:#a5b1c6}button,input,select{font:inherit;color:inherit;background:#182337;border:1px solid #34445e;border-radius:8px;padding:10px}button{cursor:pointer}button:hover{border-color:#60a5fa}button:disabled{opacity:.5}form{display:flex;gap:8px;flex-wrap:wrap}input{max-width:100%}.panel,.quote{background:#121b2b;border:1px solid #27344a;border-radius:12px;padding:16px}.quotes{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}.quote{text-align:left}.quote.active{border-color:#60a5fa}.price{font-size:26px;font-weight:650;margin:8px 0}.up{color:#45d6a0}.down{color:#ff818a}.layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(270px,1fr);gap:14px}tv-advanced-chart{display:block;width:100%;height:650px}.news{overflow:auto;max-height:650px}article{padding:14px 0;border-bottom:1px solid #27344a}a{color:#91bdff}footer{margin-top:16px}.status{margin:12px 0;overflow-wrap:anywhere}@media(max-width:900px){.layout{grid-template-columns:1fr}.quotes{grid-template-columns:repeat(2,1fr)}tv-advanced-chart{height:540px}}@media(max-width:450px){main{padding:10px}.price{font-size:21px}}
+</style></head><body><main>
+<header><div><h1>Trading Intelligence Pro <small>2.0</small></h1><small>Marktübersicht · TradingView + Finnhub</small></div><form id="login"><input id="token" type="password" placeholder="Dashboard-Token" aria-label="Dashboard-Token" required autocomplete="off"><button>Verbinden</button></form><button id="logout" hidden>Trennen</button></header>
+<p id="status" class="status muted" role="status">TradingView ist verfügbar. Für Finnhub bitte Token eingeben.</p>
+<div id="quotes" class="quotes"></div>
+<div class="layout"><section class="panel"><div class="toolbar"><h2>Interaktiver Chart</h2><button id="refresh" disabled>Aktualisieren</button></div><div id="chart"></div></section><section class="panel news"><h2 id="newsTitle">Nachrichten · NVDA</h2><div id="news" class="muted">Bitte Finnhub verbinden.</div></section></div>
+<footer class="muted">Kursabfrage alle 30 Sekunden bei sichtbarer Seite; Nachrichten alle 5 Minuten. Kurszeitpunkt beachten: Finnhub und TradingView können unterschiedliche Datenstände haben. Keine garantierten Echtzeitdaten. KI-Analyse noch nicht angebunden.</footer>
+</main><script>
+const API="https://damp-cake-4336trading-intelligence-api.chris-hsph.workers.dev";
+const stocks=[["NVDA","NVIDIA"],["AMD","AMD"],["GOOGL","Alphabet"],["TSLA","Tesla"]];
+const watchlist="XETR:VWCE,NASDAQ:ANT,NASDAQ:PANW,XETR:RHM,BCBA:TSMC,LSE:LOCK,NASDAQ:AAPL,NASDAQ:NVDA,NASDAQ:GOOGL,NASDAQ:TSLA,NASDAQ:META,NASDAQ:SYM,NASDAQ:MRVL";
+const $=id=>document.getElementById(id);let token="",selected="NVDA",generation=0,newsGeneration=0,busy=false;
+const fmt=n=>typeof n==="number"&&Number.isFinite(n)?n.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2}):"—";
+const time=t=>new Date(t).toLocaleString("de-DE",{timeZone:"Europe/Berlin"});
+function chart(){const el=document.createElement("tv-advanced-chart");for(const [k,v] of Object.entries({symbol:"NASDAQ:"+selected,interval:"5",timezone:"Europe/Berlin",theme:"dark",watchlist,"allow-symbol-change":""}))el.setAttribute(k,v);$("chart").replaceChildren(el)}
+for(const [s,n] of stocks){const b=document.createElement("button");b.className="quote";b.id="card-"+s;b.innerHTML='<small>'+s+' · '+n+'</small><div class="price">—</div><div class="change muted">Nicht verbunden</div><small class="stamp"></small>';b.onclick=()=>{selected=s;highlight();chart();loadNews()};$("quotes").append(b)}
+function highlight(){for(const [s] of stocks)$("card-"+s).classList.toggle("active",s===selected)}
+async function get(path,key){const r=await fetch(API+path,{headers:{Authorization:"Bearer "+key},cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);return await r.json()}
+async function quotes(){if(!token||busy)return;busy=true;const g=generation,key=token;let failures=0;try{await Promise.all(stocks.map(async ([s])=>{const b=$("card-"+s);try{const r=await get("/quote?symbol="+s,key);if(g!==generation)return;const d=r.data;if(!d||!Number.isFinite(d.c)||d.c<=0||!d.t)throw Error("Keine Kursdaten");b.querySelector(".price").textContent=fmt(d.c)+" $";const c=b.querySelector(".change");c.textContent=fmt(d.d)+" $ / "+fmt(d.dp)+" %";c.className="change "+(d.dp>=0?"up":"down");b.querySelector(".stamp").textContent="Kurs: "+time(d.t*1000)}catch(e){if(g!==generation)return;failures++;b.querySelector(".price").textContent="—";b.querySelector(".change").textContent=e.message;b.querySelector(".change").className="change muted";b.querySelector(".stamp").textContent=""}}));if(g===generation)$("status").textContent=failures?"Kursabruf: "+failures+" Fehler. Token und API prüfen.":"Finnhub verbunden · Abruf "+time(Date.now())}finally{busy=false;if(g!==generation&&token)quotes()}}
+async function loadNews(){const g=++newsGeneration,key=token,s=selected;$("newsTitle").textContent="Nachrichten · "+s;$("news").textContent=key?"Lade Nachrichten …":"Bitte Finnhub verbinden.";if(!key)return;try{const r=await get("/news?symbol="+s,key);if(g!==newsGeneration)return;$("news").replaceChildren();const items=Array.isArray(r.data)?r.data:[];if(!items.length)$("news").textContent="Keine Nachrichten verfügbar.";for(const item of items.slice(0,10)){const a=document.createElement("article"),h=document.createElement("div"),meta=document.createElement("small");h.textContent=item.headline||"Nachricht";try{const u=new URL(item.url);if(u.protocol==="https:"||u.protocol==="http:"){const link=document.createElement("a");link.href=u.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent=h.textContent;h.replaceChildren(link)}}catch{}meta.textContent=(item.source||"Finnhub")+(item.datetime?" · "+time(item.datetime*1000):"");a.append(h,meta);$("news").append(a)}}catch(e){if(g===newsGeneration)$("news").textContent="Nachrichtenabruf fehlgeschlagen: "+e.message}}
+$("login").onsubmit=e=>{e.preventDefault();token=$("token").value.trim();if(!token)return;generation++;$("token").value="";$("login").hidden=true;$("login").style.display="none";$("logout").hidden=false;$("refresh").disabled=false;quotes();loadNews()};
+$("logout").onclick=()=>{token="";generation++;newsGeneration++;$("login").hidden=false;$("login").style.display="";$("logout").hidden=true;$("refresh").disabled=true;$("status").textContent="Getrennt.";for(const [s] of stocks){const b=$("card-"+s);b.querySelector(".price").textContent="—";b.querySelector(".change").textContent="Nicht verbunden";b.querySelector(".change").className="change muted";b.querySelector(".stamp").textContent=""}loadNews()};
+$("refresh").onclick=()=>{quotes();loadNews()};setInterval(()=>{if(!document.hidden)quotes()},30000);setInterval(()=>{if(!document.hidden&&token)loadNews()},300000);highlight();chart();
+</script></body></html>
